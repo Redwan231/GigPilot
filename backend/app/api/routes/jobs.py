@@ -30,6 +30,7 @@ from app.schemas.jobs import (
     ScoreSummary,
 )
 from app.schemas.scoring import ReasoningResponse, ScoreResponse
+from app.services.credits import CreditsExhausted, consume_draft_credit, has_credit
 from app.services.drafting import DraftFailed, generate_draft_for_job
 from app.services.scoring import (
     ProfileRequired,
@@ -240,6 +241,14 @@ async def draft_proposal(
     job = await db.get(Job, job_id)
     if job is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job not found.")
+
+    # Pre-check so we never call the model when the user is out of credits.
+    if not await has_credit(db, user_id):
+        raise HTTPException(
+            status_code=status.HTTP_402_PAYMENT_REQUIRED,
+            detail="You've used all your drafts this month. Upgrade to Pro for more.",
+        )
+
     profile = await db.get(Profile, user_id)
     try:
         draft, voice_matched = await generate_draft_for_job(
@@ -250,4 +259,13 @@ async def draft_proposal(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="Draft failed — your credit was not charged. Retry.",
         ) from None
-    return DraftResponse(draft=draft, voice_matched=voice_matched)
+
+    # Deduct only on success (atomic check+increment under a row lock).
+    try:
+        remaining = await consume_draft_credit(db, user_id)
+    except CreditsExhausted:
+        raise HTTPException(
+            status_code=status.HTTP_402_PAYMENT_REQUIRED,
+            detail="You've used all your drafts this month. Upgrade to Pro for more.",
+        ) from None
+    return DraftResponse(draft=draft, voice_matched=voice_matched, credits_remaining=remaining)

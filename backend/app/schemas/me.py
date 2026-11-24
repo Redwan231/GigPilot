@@ -5,6 +5,7 @@ present, flips `users.profile_complete` to true (02_AppFlow §4.4). Any accepted
 change bumps `profile_version` so cached scores are invalidated (05_Schema §3.2).
 """
 
+import datetime
 import uuid
 from decimal import Decimal
 
@@ -36,6 +37,14 @@ class MeResponse(BaseModel):
     email: str
     profile_complete: bool
     profile: ProfilePublic | None
+
+
+class CreditsResponse(BaseModel):
+    tier: str
+    drafts_quota: int
+    drafts_used: int
+    drafts_remaining: int
+    period_end: datetime.date | None
 
 
 class ProfilePatch(BaseModel):

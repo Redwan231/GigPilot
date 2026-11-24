@@ -17,7 +17,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_current_user, get_current_user_id, get_tenant_db
 from app.db.models.user import Profile, User
 from app.db.session import system_session
-from app.schemas.me import MeResponse, ProfilePatch, ProfilePublic
+from app.schemas.me import CreditsResponse, MeResponse, ProfilePatch, ProfilePublic
+from app.services.credits import get_credits
 
 router = APIRouter(tags=["me"])
 
@@ -47,6 +48,14 @@ async def read_me(
         profile_complete=user.profile_complete,
         profile=ProfilePublic.model_validate(profile) if profile is not None else None,
     )
+
+
+@router.get("/me/credits", response_model=CreditsResponse)
+async def read_credits(
+    user_id: uuid.UUID = Depends(get_current_user_id),
+    db: AsyncSession = Depends(get_tenant_db),
+) -> CreditsResponse:
+    return CreditsResponse(**await get_credits(db, user_id))
 
 
 @router.patch("/me/profile", response_model=MeResponse)
