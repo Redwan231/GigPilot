@@ -13,6 +13,14 @@ export const CATEGORIES: SelectOption[] = [
   { value: "Other", label: "Other" },
 ];
 
+// The 4 source adapters (04_TRD §4.1 / backend adapters).
+export const PLATFORMS: SelectOption[] = [
+  { value: "remoteok", label: "RemoteOK" },
+  { value: "remotive", label: "Remotive" },
+  { value: "himalayas", label: "Himalayas" },
+  { value: "weworkremotely", label: "WeWorkRemotely" },
+];
+
 export const EXPERIENCE_LEVELS: SelectOption[] = [
   { value: "junior", label: "Junior" },
   { value: "mid", label: "Mid-level" },
