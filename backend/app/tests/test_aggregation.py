@@ -128,3 +128,25 @@ async def test_source_failure_marks_unhealthy_and_isolates(client) -> None:
     status, failures = await _health("himalayas")
     assert failures == 1
     assert status == "degraded"  # down only at >= DOWN_THRESHOLD (P4-5)
+
+
+async def test_p4_5_repeated_failure_marks_down_others_unaffected(client) -> None:
+    """P4-5 gate (04_TRD §6): a source that keeps failing is marked 'down' at the
+    consecutive-failure threshold, while a healthy source in the same run keeps
+    aggregating — one adapter's outage never drops the others."""
+    async with engine.begin() as conn:
+        await conn.execute(
+            text("UPDATE source_health SET status='healthy', consecutive_failures=0 "
+                 "WHERE platform='remotive'")
+        )
+    good = FakeAdapter("remoteok", [_job("alive")])
+    bad = FakeAdapter("remotive", [], fail=True)
+
+    for _ in range(3):  # DOWN_THRESHOLD consecutive failures
+        result = await run_aggregation(adapters=[good, bad])
+        assert result["remoteok"] == 1  # healthy source unaffected every run
+
+    assert await _count("remoteok", "alive") == 1
+    status, failures = await _health("remotive")
+    assert failures == 3
+    assert status == "down"
