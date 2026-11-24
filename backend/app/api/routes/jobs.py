@@ -14,9 +14,11 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user_id, get_tenant_db
+from app.core.redis import get_redis
 from app.db.models.job import Job
 from app.db.models.proposal import Proposal
 from app.db.models.score import Score
+from app.db.models.user import Profile, Subscription
 from app.schemas.jobs import (
     JobDetail,
     JobList,
@@ -25,6 +27,8 @@ from app.schemas.jobs import (
     ScoreDetail,
     ScoreSummary,
 )
+from app.schemas.scoring import ScoreResponse
+from app.services.scoring import ProfileRequired, ScoringCapExceeded, score_job
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -154,3 +158,43 @@ async def get_job(
         )
     detail.proposals = [ProposalSummary.model_validate(p) for p in proposals]
     return detail
+
+
+@router.post("/{job_id}/score", response_model=ScoreResponse)
+async def score_job_endpoint(
+    job_id: uuid.UUID,
+    user_id: uuid.UUID = Depends(get_current_user_id),
+    db: AsyncSession = Depends(get_tenant_db),
+    redis=Depends(get_redis),  # type: ignore[no-untyped-def]
+) -> ScoreResponse:
+    job = await db.get(Job, job_id)
+    if job is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job not found.")
+
+    profile = await db.get(Profile, user_id)
+    subscription = await db.get(Subscription, user_id)
+    tier = subscription.tier if subscription is not None else "free"
+
+    try:
+        row, cached = await score_job(
+            db, redis, user_id=user_id, job=job, profile=profile, tier=tier
+        )
+    except ProfileRequired:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Complete your profile before scoring jobs.",
+        ) from None
+    except ScoringCapExceeded as exc:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Daily scoring limit of {exc.limit} reached. Resets at 00:00 UTC.",
+        ) from None
+
+    return ScoreResponse(
+        score=row.score,
+        confidence=row.confidence,
+        dimensions=row.dimensions,
+        reasoning=row.reasoning,
+        profile_version=row.profile_version,
+        cached=cached,
+    )
