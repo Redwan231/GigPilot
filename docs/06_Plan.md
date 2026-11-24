@@ -63,7 +63,7 @@ Legend: `[ ]` todo · `[x]` done · each task notes the doc it derives from and 
 - [x] **P3-7** App shell (sidebar/topbar, credits pill, user menu, theme). _Derives: `03_UI_Spec §5.9`._
 - [x] **P3-8** `/app` feed: filters, job cards, score chip + inline "Score", sort, all empty/loading/error states. _Derives: `02_AppFlow §4.5`._
 - [x] **P3-9** `/app/jobs/[id]`: score panel (+Why), draft panel (generate/edit/copy/export/regenerate/mark-used), credit + error states. _Derives: `02_AppFlow §4.6`._
-- [ ] **P3-10** `/app/proposals` + `[id]`: list, inline outcome, edit/delete. _Derives: `02_AppFlow §4.7–4.8`._
+- [x] **P3-10** `/app/proposals` + `[id]`: list, inline outcome, edit/delete. _Derives: `02_AppFlow §4.7–4.8`._
 - [ ] **P3-11** `/app/dashboard`: Recharts widgets + empty state. _Derives: `02_AppFlow §4.9`._
 - [ ] **P3-12** `/app/settings`: profile, samples, plan/credits (upgrade stub), account (password, logout, delete). _Derives: `02_AppFlow §4.10`._
 - [ ] **P3-13** 404 + global error boundary + offline toast. _Derives: `02_AppFlow §2`._
