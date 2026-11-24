@@ -47,6 +47,15 @@ class CreditsResponse(BaseModel):
     period_end: datetime.date | None
 
 
+class StatsResponse(BaseModel):
+    total_proposals: int
+    by_outcome: dict
+    outcome_marked: int
+    win_rate: float
+    avg_won_score: float | None
+    avg_lost_score: float | None
+
+
 class ProfilePatch(BaseModel):
     """Partial profile update. All fields optional so the onboarding wizard can
     PATCH incrementally; unknown fields are rejected."""
