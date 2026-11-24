@@ -33,8 +33,9 @@ async def generate_draft(
     session,  # type: ignore[no-untyped-def]
     user_id: uuid.UUID,
 ) -> dict:
+    safe_title = strip_injection(sanitize(state.get("job_title", ""), max_len=300))
     safe_desc = strip_injection(sanitize(state.get("job_description", ""), max_len=4000))
-    job_block = delimit("job posting", f"{state.get('job_title', '')}\n{safe_desc}")
+    job_block = delimit("job posting", f"{safe_title}\n{safe_desc}")
 
     chunks = state.get("voice_chunks") or []
     if chunks:

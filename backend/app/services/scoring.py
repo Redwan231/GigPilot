@@ -107,10 +107,11 @@ def _build_user_prompt(job: Job, profile: Profile) -> str:
         f"Skill overlap with profile: {overlap:.0%}. "
         f"Budget: {budget}. Posted: {age_days or 'unknown'}."
     )
+    safe_title = strip_injection(sanitize(job.title, max_len=300))
     safe_desc = strip_injection(sanitize(job.description, max_len=4000))
     return (
         f"{profile_summary}\n{job_facts}\n"
-        f"{delimit('job posting', f'{job.title}\n{safe_desc}')}"
+        f"{delimit('job posting', f'{safe_title}\n{safe_desc}')}"
     )
 
 
@@ -236,10 +237,11 @@ async def generate_reasoning(
     if score.reasoning:
         return score.reasoning, True
 
+    safe_title = strip_injection(sanitize(job.title, max_len=300))
     safe_desc = strip_injection(sanitize(job.description, max_len=2000))
     user_prompt = (
         f"Score: {score.score}/100. Dimensions: {score.dimensions}.\n"
-        f"{delimit('job posting', f'{job.title}\n{safe_desc}')}"
+        f"{delimit('job posting', f'{safe_title}\n{safe_desc}')}"
     )
     reasoning = await llm.chat_text(
         session,
