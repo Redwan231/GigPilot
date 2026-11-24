@@ -84,6 +84,10 @@ class ProposalOut(BaseModel):
     voice_matched: bool
     created_at: datetime.datetime
     updated_at: datetime.datetime
+    # Denormalized linked-job fields for the list/detail UI (02_AppFlow §4.7).
+    # Null if the job is no longer available.
+    job_title: str | None = None
+    job_platform: str | None = None
 
 
 class ProposalList(BaseModel):

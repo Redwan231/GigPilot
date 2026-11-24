@@ -68,6 +68,12 @@ Legend: `[ ]` todo · `[x]` done · each task notes the doc it derives from and 
 - [x] **P3-12** `/app/settings`: profile, samples, plan/credits (upgrade stub), account (password, logout, delete). _Derives: `02_AppFlow §4.10`._
 - [x] **P3-13** 404 + global error boundary + offline toast. _Derives: `02_AppFlow §2`._
 
+## Phase 3b — Spec reconciliations (backend gaps surfaced by Phase 3 UI)
+> Three §4 spec points the frontend needs that Phase 2 under-delivered. Done at the user's request; endpoints/fields were already implied by `02_AppFlow §4.7/§4.9/§4.10`.
+- [x] **P3-R1** Add linked-job `job_title`+`job_platform` to `ProposalOut` (list via JOIN, detail/create per-row); FE drops per-row job fetch. _Reconciles `02_AppFlow §4.7`. Check: list+detail carry title/platform._
+- [x] **P3-R2** Add `sent_over_time` (proposals/day series) to stats service + `StatsResponse`; FE dashboard renders the line chart. _Reconciles `02_AppFlow §4.9`. Check: series sums to proposal count._
+- [x] **P3-R3** `POST /auth/change-password` (verify current, rehash, revoke other sessions, reissue cookie) + `POST /auth/delete-account` (verify password, cascade delete); FE settings Account wires both. _Reconciles `02_AppFlow §4.10`. Check: old pw fails after change; account gone after delete; wrong pw→401._
+
 ## Phase 4 — Edge Cases, Hardening & Tests
 - [ ] **P4-1** Credit edge tests: 0 credits blocks draft; AI failure does NOT deduct; monthly reset. _Derives: `02_AppFlow §6`._
 - [ ] **P4-2** Scoring cap test: daily cap blocks with reset messaging. _Derives: `02_AppFlow §6`._

@@ -19,7 +19,6 @@ import {
   useProposal,
   useUpdateProposal,
   useDeleteProposal,
-  useJob,
 } from "@/lib/api/hooks";
 import type { ProposalOutcome } from "@/lib/api/types";
 
@@ -29,7 +28,6 @@ export default function ProposalDetailPage() {
   const { toast } = useToast();
 
   const { data: proposal, isLoading, isError, refetch } = useProposal(proposalId);
-  const { data: job } = useJob(proposal?.job_id ?? "", Boolean(proposal?.job_id));
   const update = useUpdateProposal();
   const del = useDeleteProposal();
 
@@ -85,19 +83,17 @@ export default function ProposalDetailPage() {
       </Button>
 
       <div className="flex flex-col gap-2">
-        <h1 className="text-h1 text-text">{job ? job.title : "Proposal"}</h1>
+        <h1 className="text-h1 text-text">{proposal.job_title ?? "Proposal"}</h1>
         <div className="flex flex-wrap items-center gap-2 text-small text-text-muted">
           <StatusBadge status={proposal.outcome === "pending" ? proposal.status : proposal.outcome} />
           <span>· Created {new Date(proposal.created_at).toLocaleDateString()}</span>
           <span>· Updated {new Date(proposal.updated_at).toLocaleDateString()}</span>
-          {job && (
-            <Link
-              href={`/app/jobs/${job.id}`}
-              className="inline-flex items-center gap-1 text-accent hover:underline"
-            >
-              View job <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-            </Link>
-          )}
+          <Link
+            href={`/app/jobs/${proposal.job_id}`}
+            className="inline-flex items-center gap-1 text-accent hover:underline"
+          >
+            View job <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+          </Link>
         </div>
       </div>
 

@@ -59,6 +59,7 @@ export interface StatsResponse {
   win_rate: number;
   avg_won_score: number | null;
   avg_lost_score: number | null;
+  sent_over_time: { date: string; count: number }[];
 }
 
 export interface Sample {
@@ -146,6 +147,8 @@ export interface Proposal {
   voice_matched: boolean;
   created_at: string;
   updated_at: string;
+  job_title: string | null;
+  job_platform: string | null;
 }
 
 export interface ProposalList {

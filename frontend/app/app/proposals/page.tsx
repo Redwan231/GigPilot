@@ -15,18 +15,11 @@ import {
   useToast,
 } from "@/components/ui";
 import { OutcomeControl } from "@/components/feature/OutcomeControl";
-import {
-  useProposals,
-  useUpdateProposal,
-  useJob,
-} from "@/lib/api/hooks";
+import { useProposals, useUpdateProposal } from "@/lib/api/hooks";
 import { timeAgo } from "@/lib/utils";
 import type { Proposal, ProposalOutcome } from "@/lib/api/types";
 
 function ProposalRow({ p }: { p: Proposal }) {
-  // §4.7 wants job title + platform; ProposalOut only carries job_id, so we
-  // resolve the linked job here (cached per id). See flag in P3-10.
-  const { data: job } = useJob(p.job_id);
   const update = useUpdateProposal();
   const { toast } = useToast();
 
@@ -44,10 +37,10 @@ function ProposalRow({ p }: { p: Proposal }) {
             href={`/app/proposals/${p.id}`}
             className="line-clamp-1 text-h3 text-text hover:text-accent"
           >
-            {job ? job.title : "Proposal"}
+            {p.job_title ?? "Proposal"}
           </Link>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-small text-text-muted">
-            {job && <PlatformBadge platform={job.platform} />}
+            {p.job_platform && <PlatformBadge platform={p.job_platform} />}
             <span>· {timeAgo(p.created_at)}</span>
             <StatusBadge status={p.outcome === "pending" ? p.status : p.outcome} />
           </div>

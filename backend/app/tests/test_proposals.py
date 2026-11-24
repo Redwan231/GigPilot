@@ -61,8 +61,9 @@ async def test_list_and_filter_by_outcome(client: AsyncClient) -> None:
     token = await _signup(client)
     j1 = await _insert_job("a")
     j2 = await _insert_job("b")
-    p1 = (await client.post("/proposals", headers=_auth(token),
-                            json={"job_id": j1, "content": "one"})).json()["id"]
+    p1 = (
+        await client.post("/proposals", headers=_auth(token), json={"job_id": j1, "content": "one"})
+    ).json()["id"]
     await client.post("/proposals", headers=_auth(token), json={"job_id": j2, "content": "two"})
     await client.patch(f"/proposals/{p1}", headers=_auth(token), json={"outcome": "won"})
 
@@ -75,8 +76,11 @@ async def test_list_and_filter_by_outcome(client: AsyncClient) -> None:
 async def test_set_outcome_accepts_hyphen(client: AsyncClient) -> None:
     token = await _signup(client)
     job_id = await _insert_job()
-    pid = (await client.post("/proposals", headers=_auth(token),
-                             json={"job_id": job_id, "content": "x"})).json()["id"]
+    pid = (
+        await client.post(
+            "/proposals", headers=_auth(token), json={"job_id": job_id, "content": "x"}
+        )
+    ).json()["id"]
     r = await client.patch(
         f"/proposals/{pid}", headers=_auth(token), json={"outcome": "no-response"}
     )
@@ -87,8 +91,11 @@ async def test_set_outcome_accepts_hyphen(client: AsyncClient) -> None:
 async def test_edit_content(client: AsyncClient) -> None:
     token = await _signup(client)
     job_id = await _insert_job()
-    pid = (await client.post("/proposals", headers=_auth(token),
-                             json={"job_id": job_id, "content": "old"})).json()["id"]
+    pid = (
+        await client.post(
+            "/proposals", headers=_auth(token), json={"job_id": job_id, "content": "old"}
+        )
+    ).json()["id"]
     r = await client.patch(f"/proposals/{pid}", headers=_auth(token), json={"content": "new"})
     assert r.json()["content"] == "new"
 
@@ -96,8 +103,11 @@ async def test_edit_content(client: AsyncClient) -> None:
 async def test_invalid_outcome_422(client: AsyncClient) -> None:
     token = await _signup(client)
     job_id = await _insert_job()
-    pid = (await client.post("/proposals", headers=_auth(token),
-                             json={"job_id": job_id, "content": "x"})).json()["id"]
+    pid = (
+        await client.post(
+            "/proposals", headers=_auth(token), json={"job_id": job_id, "content": "x"}
+        )
+    ).json()["id"]
     r = await client.patch(f"/proposals/{pid}", headers=_auth(token), json={"outcome": "maybe"})
     assert r.status_code == 422
 
@@ -105,8 +115,11 @@ async def test_invalid_outcome_422(client: AsyncClient) -> None:
 async def test_delete(client: AsyncClient) -> None:
     token = await _signup(client)
     job_id = await _insert_job()
-    pid = (await client.post("/proposals", headers=_auth(token),
-                             json={"job_id": job_id, "content": "x"})).json()["id"]
+    pid = (
+        await client.post(
+            "/proposals", headers=_auth(token), json={"job_id": job_id, "content": "x"}
+        )
+    ).json()["id"]
     r = await client.delete(f"/proposals/{pid}", headers=_auth(token))
     assert r.status_code == 204
     assert (await client.get(f"/proposals/{pid}", headers=_auth(token))).status_code == 404
@@ -114,3 +127,23 @@ async def test_delete(client: AsyncClient) -> None:
 
 async def test_requires_auth(client: AsyncClient) -> None:
     assert (await client.get("/proposals")).status_code == 401
+
+
+async def test_includes_linked_job_title_platform(client: AsyncClient) -> None:
+    # Reconciliation of 02_AppFlow §4.7: list + detail carry the job's title/platform.
+    token = await _signup(client)
+    job_id = await _insert_job("withjob")
+    created = await client.post(
+        "/proposals", headers=_auth(token), json={"job_id": job_id, "content": "x"}
+    )
+    assert created.json()["job_title"] == "Dev"
+    assert created.json()["job_platform"] == "remoteok"
+
+    pid = created.json()["id"]
+    detail = await client.get(f"/proposals/{pid}", headers=_auth(token))
+    assert detail.json()["job_title"] == "Dev"
+    assert detail.json()["job_platform"] == "remoteok"
+
+    listed = (await client.get("/proposals", headers=_auth(token))).json()["items"][0]
+    assert listed["job_title"] == "Dev"
+    assert listed["job_platform"] == "remoteok"
