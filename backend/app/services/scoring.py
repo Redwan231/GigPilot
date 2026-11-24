@@ -13,12 +13,13 @@ import datetime
 import uuid
 from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from app.ai import llm
 from app.config import settings
 from app.db.models.job import Job
+from app.db.models.proposal import Proposal
 from app.db.models.score import Score
 from app.db.models.user import Profile
 from app.guardrails.injection import delimit, strip_injection
@@ -113,6 +114,43 @@ def _build_user_prompt(job: Job, profile: Profile) -> str:
     )
 
 
+async def build_feedback_line(session, user_id: uuid.UUID) -> str:  # type: ignore[no-untyped-def]
+    """One bounded context line of the user's recent outcomes + top winning skills
+    (US-E3, 04_TRD §5c). No training/weights — just retrieved context."""
+    rows = await session.execute(
+        select(Proposal.outcome, func.count())
+        .where(
+            Proposal.user_id == user_id,
+            Proposal.outcome.in_(["won", "lost", "no_response"]),
+        )
+        .group_by(Proposal.outcome)
+    )
+    counts = {"won": 0, "lost": 0, "no_response": 0}
+    for outcome, n in rows:
+        counts[outcome] = n
+    if sum(counts.values()) == 0:
+        return ""
+
+    skill = func.unnest(Job.skills).label("skill")
+    skill_rows = await session.execute(
+        select(skill, func.count().label("n"))
+        .select_from(Proposal)
+        .join(Job, Job.id == Proposal.job_id)
+        .where(Proposal.user_id == user_id, Proposal.outcome == "won")
+        .group_by(skill)
+        .order_by(func.count().desc())
+        .limit(3)
+    )
+    top = [r[0] for r in skill_rows]
+    line = (
+        f"This user's recent outcomes: won {counts['won']}, lost {counts['lost']}, "
+        f"no-response {counts['no_response']}."
+    )
+    if top:
+        line += f" They tend to win jobs needing: {', '.join(top)}."
+    return line
+
+
 async def score_job(
     session,  # type: ignore[no-untyped-def]
     redis,  # type: ignore[no-untyped-def]
@@ -140,10 +178,15 @@ async def score_job(
     if not await _check_and_incr_cap(redis, user_id, limit):
         raise ScoringCapExceeded(limit)
 
+    user_prompt = _build_user_prompt(job, profile)
+    feedback = await build_feedback_line(session, user_id)
+    if feedback:
+        user_prompt = f"{feedback}\n{user_prompt}"
+
     data = await llm.chat_json(
         session,
         system=SCORING_SYSTEM,
-        user=_build_user_prompt(job, profile),
+        user=user_prompt,
         operation="score",
         user_id=user_id,
         temperature=0.2,
