@@ -115,3 +115,28 @@ async def test_monthly_reset(client: AsyncClient) -> None:
     assert credits["drafts_used"] == 0  # period rolled over
     assert credits["drafts_remaining"] == 30
     assert datetime.date.fromisoformat(credits["period_end"]) > datetime.date.today()
+
+
+async def test_p4_1_reset_restores_drafting_after_exhaustion(
+    client: AsyncClient, monkeypatch
+) -> None:
+    """P4-1 gate: a user who has exhausted the month's quota is blocked, then after
+    the monthly period rolls over can draft again (credit deducts from the fresh
+    quota). Combines 0-credits-block + monthly-reset into one end-to-end path
+    (02_AppFlow §6)."""
+    token, user_id = await _signup(client, "c5@example.com")
+    job_id = await _insert_job()
+    _canned_draft(monkeypatch)
+
+    # Exhausted within the current (future-ending) period -> draft blocked, no AI.
+    future = datetime.date.today() + datetime.timedelta(days=5)
+    await _set_subscription(user_id, used=30, period_end=future)
+    blocked = await client.post(f"/jobs/{job_id}/draft", headers=_auth(token))
+    assert blocked.status_code == 402, blocked.text
+
+    # The period ends -> next action rolls it over and drafting succeeds again.
+    past = datetime.date.today() - datetime.timedelta(days=1)
+    await _set_subscription(user_id, used=30, period_end=past)
+    ok = await client.post(f"/jobs/{job_id}/draft", headers=_auth(token))
+    assert ok.status_code == 200, ok.text
+    assert ok.json()["credits_remaining"] == 29  # drew from the reset quota
