@@ -27,8 +27,13 @@ from app.schemas.jobs import (
     ScoreDetail,
     ScoreSummary,
 )
-from app.schemas.scoring import ScoreResponse
-from app.services.scoring import ProfileRequired, ScoringCapExceeded, score_job
+from app.schemas.scoring import ReasoningResponse, ScoreResponse
+from app.services.scoring import (
+    ProfileRequired,
+    ScoringCapExceeded,
+    generate_reasoning,
+    score_job,
+)
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -198,3 +203,26 @@ async def score_job_endpoint(
         profile_version=row.profile_version,
         cached=cached,
     )
+
+
+@router.get("/{job_id}/score/why", response_model=ReasoningResponse)
+async def score_why(
+    job_id: uuid.UUID,
+    user_id: uuid.UUID = Depends(get_current_user_id),
+    db: AsyncSession = Depends(get_tenant_db),
+) -> ReasoningResponse:
+    job = await db.get(Job, job_id)
+    if job is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job not found.")
+    score = await db.scalar(
+        select(Score)
+        .where(Score.user_id == user_id, Score.job_id == job_id)
+        .order_by(Score.created_at.desc())
+        .limit(1)
+    )
+    if score is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Score this job first."
+        )
+    reasoning, cached = await generate_reasoning(db, user_id=user_id, job=job, score=score)
+    return ReasoningResponse(reasoning=reasoning, cached=cached)

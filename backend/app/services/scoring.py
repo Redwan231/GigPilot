@@ -39,6 +39,14 @@ SCORING_SYSTEM = (
 )
 
 
+REASONING_SYSTEM = (
+    "You explain a freelancer job-fit score. In 2-4 short sentences, say why the "
+    "job earned this score, referencing the four dimensions (skills, seniority, "
+    "rate, freshness). Be concrete and honest; do not invent data such as client "
+    "history. Plain text, no preamble."
+)
+
+
 class ScoringCapExceeded(Exception):
     def __init__(self, limit: int) -> None:
         self.limit = limit
@@ -171,3 +179,34 @@ async def score_job(
     await session.flush()
     row = await session.get(Score, score_id)
     return row, False
+
+
+async def generate_reasoning(
+    session,  # type: ignore[no-untyped-def]
+    *,
+    user_id: uuid.UUID,
+    job: Job,
+    score: Score,
+) -> tuple[str, bool]:
+    """Return (reasoning, cached). Lazily generate per-dimension reasoning on the
+    first 'Why?' request and cache it on the score row (US-C2, 04_TRD §5.3)."""
+    if score.reasoning:
+        return score.reasoning, True
+
+    safe_desc = strip_injection(sanitize(job.description, max_len=2000))
+    user_prompt = (
+        f"Score: {score.score}/100. Dimensions: {score.dimensions}.\n"
+        f"{delimit('job posting', f'{job.title}\n{safe_desc}')}"
+    )
+    reasoning = await llm.chat_text(
+        session,
+        system=REASONING_SYSTEM,
+        user=user_prompt,
+        operation="score_reasoning",
+        user_id=user_id,
+        temperature=0.3,
+        max_tokens=250,
+    )
+    score.reasoning = reasoning.strip()
+    await session.flush()
+    return score.reasoning, False

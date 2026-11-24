@@ -12,3 +12,8 @@ class ScoreResponse(BaseModel):
     reasoning: str | None = None
     profile_version: int
     cached: bool
+
+
+class ReasoningResponse(BaseModel):
+    reasoning: str
+    cached: bool
