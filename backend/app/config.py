@@ -48,6 +48,12 @@ class Settings(BaseSettings):
     llm_input_cost_per_m: float = 0.05
     llm_output_cost_per_m: float = 0.45
 
+    # --- MCP (04_TRD §10) ---
+    mcp_enabled: bool = True
+    mcp_auth_token: str = "change-me"
+    # Demo mapping: the shared MCP token acts for this user (see .env.example).
+    mcp_user_email: str = "demo@gigpilot.app"
+
     # --- Limits (04_TRD §8) ---
     free_drafts_per_month: int = 30
     pro_drafts_per_month: int = 500
