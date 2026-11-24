@@ -66,7 +66,7 @@ Legend: `[ ]` todo · `[x]` done · each task notes the doc it derives from and 
 - [x] **P3-10** `/app/proposals` + `[id]`: list, inline outcome, edit/delete. _Derives: `02_AppFlow §4.7–4.8`._
 - [x] **P3-11** `/app/dashboard`: Recharts widgets + empty state. _Derives: `02_AppFlow §4.9`._
 - [x] **P3-12** `/app/settings`: profile, samples, plan/credits (upgrade stub), account (password, logout, delete). _Derives: `02_AppFlow §4.10`._
-- [ ] **P3-13** 404 + global error boundary + offline toast. _Derives: `02_AppFlow §2`._
+- [x] **P3-13** 404 + global error boundary + offline toast. _Derives: `02_AppFlow §2`._
 
 ## Phase 4 — Edge Cases, Hardening & Tests
 - [ ] **P4-1** Credit edge tests: 0 credits blocks draft; AI failure does NOT deduct; monthly reset. _Derives: `02_AppFlow §6`._

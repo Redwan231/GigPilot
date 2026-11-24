@@ -4,6 +4,7 @@ import { useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider } from "@/lib/auth/context";
 import { ToastProvider } from "@/components/ui";
+import { OfflineWatcher } from "@/components/feature/OfflineWatcher";
 import { ApiError } from "@/lib/api/client";
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -27,6 +28,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
+        <OfflineWatcher />
         <AuthProvider>{children}</AuthProvider>
       </ToastProvider>
     </QueryClientProvider>
