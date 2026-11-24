@@ -90,6 +90,26 @@ async def test_same_external_id_different_platform_is_two_rows(client) -> None:
     assert await _count("remotive", "shared") == 1
 
 
+async def test_p4_4_same_job_stored_once(client) -> None:
+    """P4-4 gate (04_TRD §6): a job identified by (platform, external_id) is stored
+    exactly once, whether it arrives twice in one fetch batch or across repeated
+    aggregation runs. Dedup key is (platform, external_id) per TRD §6 — the only
+    canonical dedup the aggregator performs.
+
+    NOTE/FLAG: 02_AppFlow §6 additionally mentions cross-platform "fuzzy title"
+    dedup. TRD §6 (the doc this task derives from) specifies ONLY
+    (platform, external_id); no fuzzy cross-platform matching is implemented. See
+    the Phase-4 note in the Progress Log / response flagging the doc conflict."""
+    # Same external_id appears twice within a single fetch batch -> one row.
+    dupe_batch = FakeAdapter("remoteok", [_job("same", title="A"), _job("same", title="B")])
+    await run_aggregation(adapters=[dupe_batch])
+    assert await _count("remoteok", "same") == 1
+
+    # And again on a later run -> still one row (idempotent across runs).
+    await run_aggregation(adapters=[FakeAdapter("remoteok", [_job("same", title="C")])])
+    assert await _count("remoteok", "same") == 1
+
+
 async def test_source_failure_marks_unhealthy_and_isolates(client) -> None:
     # reset the seeded row to a known baseline first (source_health is not truncated)
     async with engine.begin() as conn:
