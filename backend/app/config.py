@@ -37,9 +37,16 @@ class Settings(BaseSettings):
     auth_auto_verify_email: bool = True
 
     # --- AI (04_TRD §8) ---
+    llm_base_url: str = "https://open.bigmodel.cn/api/paas/v4"
+    llm_api_key: str = "change-me"
+    llm_model: str = "glm-5.3-flash"
     gemini_api_key: str = "change-me"
     embedding_model: str = "gemini-embedding-001"
     embedding_dim: int = 768
+
+    # GLM pricing (USD per 1M tokens, 04_TRD §4.2) for ai_usage cost accounting.
+    llm_input_cost_per_m: float = 0.05
+    llm_output_cost_per_m: float = 0.45
 
     # --- Limits (04_TRD §8) ---
     free_drafts_per_month: int = 30
