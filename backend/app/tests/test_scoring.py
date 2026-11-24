@@ -70,6 +70,18 @@ async def _insert_job(skills: list[str] | None = None) -> uuid.UUID:
         )
 
 
+async def _insert_job_ext(ext_id: str, skills: list[str] | None = None) -> uuid.UUID:
+    async with engine.begin() as conn:
+        return await conn.scalar(
+            text(
+                "INSERT INTO jobs (platform, external_id, title, description, skills, url, raw)"
+                " VALUES ('remoteok',:e,'Python Engineer','Build APIs',:skills,"
+                " 'https://x/'||:e,'{}'::jsonb) RETURNING id"
+            ),
+            {"e": ext_id, "skills": skills or ["python", "fastapi"]},
+        )
+
+
 def _canned_score(monkeypatch) -> dict[str, int]:
     calls = {"n": 0}
 
@@ -131,6 +143,47 @@ async def test_cap_exceeded_returns_429(client, monkeypatch, fake_redis) -> None
     r = await client.post(f"/jobs/{job_id}/score", headers=_auth(token))
     assert r.status_code == 429, r.text
     assert "Daily scoring limit" in r.json()["detail"]
+
+
+async def test_p4_2_cap_blocks_with_reset_messaging(client, monkeypatch, fake_redis) -> None:
+    """P4-2 gate: once the daily scoring cap is hit, further scoring is blocked
+    (429) and the message tells the user when it resets (02_AppFlow §6)."""
+    token, _ = await _signup(client)
+    await _complete_profile(client, token)
+    calls = _canned_score(monkeypatch)
+    monkeypatch.setattr(llm.settings, "free_scores_per_day", 2)
+
+    # First two distinct jobs score fine (consume the 2-per-day allowance).
+    for i in range(2):
+        job_id = await _insert_job_ext(f"cap{i}")
+        r = await client.post(f"/jobs/{job_id}/score", headers=_auth(token))
+        assert r.status_code == 200, r.text
+
+    # Third fresh job is over the cap.
+    over = await _insert_job_ext("capover")
+    blocked = await client.post(f"/jobs/{over}/score", headers=_auth(token))
+    assert blocked.status_code == 429, blocked.text
+    detail = blocked.json()["detail"]
+    assert "Daily scoring limit of 2" in detail
+    assert "Resets" in detail  # tells the user when the cap clears
+    assert calls["n"] == 2  # the blocked call never reached the model
+
+
+async def test_p4_2_cached_score_does_not_consume_cap(client, monkeypatch, fake_redis) -> None:
+    """P4-2/§5: re-reading an already-scored job is a cache hit — it must not
+    count against the daily cap, so a capped-out user can still see prior scores."""
+    token, _ = await _signup(client)
+    await _complete_profile(client, token)
+    job_id = await _insert_job()
+    _canned_score(monkeypatch)
+    monkeypatch.setattr(llm.settings, "free_scores_per_day", 1)
+
+    first = await client.post(f"/jobs/{job_id}/score", headers=_auth(token))
+    assert first.status_code == 200
+    # The cap is now spent; the same job is a cache hit and still returns 200.
+    again = await client.post(f"/jobs/{job_id}/score", headers=_auth(token))
+    assert again.status_code == 200, again.text
+    assert again.json()["cached"] is True
 
 
 async def test_profile_required_returns_400(client, monkeypatch, fake_redis) -> None:
