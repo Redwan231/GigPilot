@@ -6,15 +6,23 @@ import calendar
 import datetime
 import uuid
 
-from fastapi import APIRouter, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.deps import get_current_user_id
 from app.config import settings
 from app.core import security
 from app.db.models.user import RefreshToken, Subscription, User
 from app.db.session import system_session
-from app.schemas.auth import LoginRequest, SignupRequest, TokenResponse, UserPublic
+from app.schemas.auth import (
+    ChangePasswordRequest,
+    DeleteAccountRequest,
+    LoginRequest,
+    SignupRequest,
+    TokenResponse,
+    UserPublic,
+)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -189,6 +197,53 @@ async def logout(request: Request, response: Response) -> Response:
             if row is not None and not row.revoked:
                 row.revoked = True
                 row.revoked_at = _now()
+    response.delete_cookie(REFRESH_COOKIE, path="/")
+    response.status_code = status.HTTP_204_NO_CONTENT
+    return response
+
+
+@router.post("/change-password", response_model=TokenResponse)
+async def change_password(
+    payload: ChangePasswordRequest,
+    response: Response,
+    user_id: uuid.UUID = Depends(get_current_user_id),
+) -> TokenResponse:
+    """Verify the current password, set the new one, revoke every existing
+    refresh token (logs out other devices), and issue a fresh session cookie
+    (02_AppFlow §4.10)."""
+    async with system_session() as session:
+        user = await session.get(User, user_id)
+        if user is None or not security.verify_password(
+            payload.current_password, user.password_hash
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Current password is incorrect.",
+            )
+        user.password_hash = security.hash_password(payload.new_password)
+        await _revoke_all(session, user_id, _now())
+        raw_refresh = await _issue_refresh(session, user_id)
+        access = security.create_access_token(user.id)
+        _set_refresh_cookie(response, raw_refresh)
+        return _token_response(user, access)
+
+
+@router.post("/delete-account", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_account(
+    payload: DeleteAccountRequest,
+    response: Response,
+    user_id: uuid.UUID = Depends(get_current_user_id),
+) -> Response:
+    """Verify the password and permanently delete the account. All user-owned
+    rows cascade via ON DELETE CASCADE (02_AppFlow §4.10)."""
+    async with system_session() as session:
+        user = await session.get(User, user_id)
+        if user is None or not security.verify_password(payload.password, user.password_hash):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Password is incorrect.",
+            )
+        await session.delete(user)  # cascades to all user-owned tables
     response.delete_cookie(REFRESH_COOKIE, path="/")
     response.status_code = status.HTTP_204_NO_CONTENT
     return response

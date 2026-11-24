@@ -134,6 +134,103 @@ async def test_refresh_reuse_outside_grace_revokes_all(client: AsyncClient) -> N
 
 
 @pytest.mark.asyncio
+async def test_change_password_happy(client: AsyncClient) -> None:
+    signup = await _signup(client)
+    token = signup.json()["access_token"]
+    r = await client.post(
+        "/auth/change-password",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"current_password": PASSWORD, "new_password": "newpass123"},
+    )
+    assert r.status_code == 200, r.text
+    # Old password rejected; new one works.
+    assert (
+        await client.post("/auth/login", json={"email": EMAIL, "password": PASSWORD})
+    ).status_code == 401
+    assert (
+        await client.post("/auth/login", json={"email": EMAIL, "password": "newpass123"})
+    ).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_change_password_wrong_current_401(client: AsyncClient) -> None:
+    token = (await _signup(client)).json()["access_token"]
+    r = await client.post(
+        "/auth/change-password",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"current_password": "wrongpass1", "new_password": "newpass123"},
+    )
+    assert r.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_change_password_revokes_other_sessions(client: AsyncClient) -> None:
+    signup = await _signup(client)
+    token = signup.json()["access_token"]
+    old_refresh = client.cookies.get("refresh_token")
+
+    await client.post(
+        "/auth/change-password",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"current_password": PASSWORD, "new_password": "newpass123"},
+    )
+    # The pre-change token is revoked. Age its revocation past the benign
+    # multi-tab grace window, then a device still holding it is hard-rejected.
+    async with engine.begin() as conn:
+        await conn.execute(
+            text(
+                "UPDATE refresh_tokens SET revoked_at = now() - interval '30 seconds' "
+                "WHERE token_hash = :h"
+            ),
+            {"h": security.hash_refresh_token(old_refresh)},
+        )
+    other = AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver")
+    async with other as c:
+        c.cookies.set("refresh_token", old_refresh)
+        assert (await c.post("/auth/refresh")).status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_delete_account_happy(client: AsyncClient) -> None:
+    token = (await _signup(client)).json()["access_token"]
+    r = await client.post(
+        "/auth/delete-account",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"password": PASSWORD},
+    )
+    assert r.status_code == 204
+    # Account gone: login now fails.
+    assert (
+        await client.post("/auth/login", json={"email": EMAIL, "password": PASSWORD})
+    ).status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_delete_account_wrong_password_401(client: AsyncClient) -> None:
+    token = (await _signup(client)).json()["access_token"]
+    r = await client.post(
+        "/auth/delete-account",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"password": "wrongpass1"},
+    )
+    assert r.status_code == 401
+    # Still able to log in — account intact.
+    assert (
+        await client.post("/auth/login", json={"email": EMAIL, "password": PASSWORD})
+    ).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_account_ops_require_auth(client: AsyncClient) -> None:
+    assert (
+        await client.post(
+            "/auth/change-password", json={"current_password": "x", "new_password": "newpass123"}
+        )
+    ).status_code == 401
+    assert (await client.post("/auth/delete-account", json={"password": "x"})).status_code == 401
+
+
+@pytest.mark.asyncio
 async def test_logout_is_final(client: AsyncClient) -> None:
     await _signup(client)
     r1 = client.cookies.get("refresh_token")

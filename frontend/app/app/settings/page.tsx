@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Trash2, Plus } from "lucide-react";
 import {
   Button,
@@ -23,7 +24,9 @@ import {
 } from "@/lib/api/hooks";
 import { useAuth } from "@/lib/auth/context";
 import { CATEGORIES, EXPERIENCE_LEVELS } from "@/lib/constants";
-import { ApiError } from "@/lib/api/client";
+import { api, ApiError } from "@/lib/api/client";
+import { setAccessToken } from "@/lib/api/token-store";
+import type { TokenResponse } from "@/lib/api/types";
 
 type Tab = "profile" | "samples" | "plan" | "account";
 
@@ -247,7 +250,71 @@ function PlanTab() {
 }
 
 function AccountTab() {
-  const { user, logout } = useAuth();
+  const { user, setUser, logout } = useAuth();
+  const router = useRouter();
+  const { toast } = useToast();
+
+  // Change password
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [pwError, setPwError] = useState<string | null>(null);
+  const [pwBusy, setPwBusy] = useState(false);
+
+  // Delete account
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [delPassword, setDelPassword] = useState("");
+  const [delBusy, setDelBusy] = useState(false);
+
+  const changePassword = async () => {
+    setPwError(null);
+    if (next.length < 8 || !/\d/.test(next)) {
+      setPwError("New password must be at least 8 characters and contain a number.");
+      return;
+    }
+    if (next !== confirm) {
+      setPwError("Passwords don't match.");
+      return;
+    }
+    setPwBusy(true);
+    try {
+      const res = await api.post<TokenResponse>("/auth/change-password", {
+        current_password: current,
+        new_password: next,
+      });
+      setAccessToken(res.access_token);
+      setCurrent("");
+      setNext("");
+      setConfirm("");
+      toast("Password changed — other devices signed out.", "success");
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401)
+        setPwError("Current password is incorrect.");
+      else setPwError("Couldn't change password.");
+    } finally {
+      setPwBusy(false);
+    }
+  };
+
+  const deleteAccount = async () => {
+    setDelBusy(true);
+    try {
+      await api.post("/auth/delete-account", { password: delPassword });
+      setAccessToken(null);
+      setUser(null);
+      toast("Your account has been deleted.", "success");
+      router.replace("/");
+    } catch (e) {
+      toast(
+        e instanceof ApiError && e.status === 401
+          ? "Password is incorrect."
+          : "Couldn't delete account.",
+        "error",
+      );
+      setDelBusy(false);
+    }
+  };
+
   return (
     <div className="flex max-w-md flex-col gap-4">
       <Card className="flex items-center justify-between">
@@ -259,24 +326,95 @@ function AccountTab() {
           Log out
         </Button>
       </Card>
-      <Card className="flex flex-col gap-2">
+
+      <Card className="flex flex-col gap-3">
         <h3 className="text-h3 text-text">Change password</h3>
-        <p className="text-small text-text-muted">
-          Password changes aren&apos;t available in this preview.
-        </p>
-        <Button variant="secondary" disabled className="self-start">
+        <Input
+          label="Current password"
+          type="password"
+          autoComplete="current-password"
+          value={current}
+          onChange={(e) => setCurrent(e.target.value)}
+        />
+        <Input
+          label="New password"
+          type="password"
+          autoComplete="new-password"
+          helper="At least 8 characters, including a number"
+          value={next}
+          onChange={(e) => setNext(e.target.value)}
+        />
+        <Input
+          label="Confirm new password"
+          type="password"
+          autoComplete="new-password"
+          value={confirm}
+          onChange={(e) => setConfirm(e.target.value)}
+          error={pwError ?? undefined}
+        />
+        <Button
+          onClick={changePassword}
+          loading={pwBusy}
+          disabled={!current || !next || !confirm}
+          className="self-start"
+        >
           Change password
         </Button>
       </Card>
-      <Card className="flex flex-col gap-2 border-danger/40">
+
+      <Card className="flex flex-col gap-2">
         <h3 className="text-h3 text-danger">Delete account</h3>
         <p className="text-small text-text-muted">
-          Account deletion isn&apos;t available in this preview.
+          Permanently deletes your profile, samples, proposals and history. This
+          can&apos;t be undone.
         </p>
-        <Button variant="danger" disabled className="self-start">
+        <Button
+          variant="danger"
+          onClick={() => setDeleteOpen(true)}
+          className="self-start"
+        >
           Delete account
         </Button>
       </Card>
+
+      <Modal
+        open={deleteOpen}
+        onClose={() => {
+          setDeleteOpen(false);
+          setDelPassword("");
+        }}
+        title="Delete your account?"
+        description="This permanently removes all your data and can't be undone."
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setDeleteOpen(false);
+                setDelPassword("");
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              onClick={deleteAccount}
+              loading={delBusy}
+              disabled={!delPassword}
+            >
+              Delete account
+            </Button>
+          </>
+        }
+      >
+        <Input
+          label="Confirm your password"
+          type="password"
+          autoComplete="current-password"
+          value={delPassword}
+          onChange={(e) => setDelPassword(e.target.value)}
+        />
+      </Modal>
     </div>
   );
 }

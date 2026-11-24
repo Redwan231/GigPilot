@@ -39,6 +39,26 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class ChangePasswordRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    current_password: str
+    new_password: str
+
+    @field_validator("new_password")
+    @classmethod
+    def _strong_password(cls, v: str) -> str:
+        if len(v) < 8 or not any(c.isdigit() for c in v):
+            raise ValueError("password must be at least 8 characters and contain a number")
+        return v
+
+
+class DeleteAccountRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    password: str
+
+
 class UserPublic(BaseModel):
     id: uuid.UUID
     email: str
