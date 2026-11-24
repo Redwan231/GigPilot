@@ -55,10 +55,10 @@ Legend: `[ ]` todo · `[x]` done · each task notes the doc it derives from and 
 
 ## Phase 3 — UI Integration
 - [x] **P3-1** Tailwind config + `globals.css` CSS variables from `03_UI_Spec.md §2–4`; fonts (Space Grotesk/Inter/JetBrains Mono). _Check: tokens resolve in both themes._
-- [ ] **P3-2** `components/ui/` primitives: Button, Input, Select, Textarea, Card, Badge/ScoreChip, Modal, Toast, Skeleton, EmptyState — all states from `03_UI_Spec §5`. _Check: storybook-less demo page renders states._
-- [ ] **P3-3** API client + auth context (in-memory access token, silent refresh, 401 handling) + TanStack Query setup. _Derives: `02_AppFlow §2–3`._
-- [ ] **P3-4** Route middleware for protected/public redirects. _Check: unauth → /login; auth on /login → /app._
-- [ ] **P3-5** `/signup`, `/login` screens with RHF+Zod, inline errors. _Derives: `02_AppFlow §4.2–4.3`._
+- [x] **P3-2** `components/ui/` primitives: Button, Input, Select, Textarea, Card, Badge/ScoreChip, Modal, Toast, Skeleton, EmptyState — all states from `03_UI_Spec §5`. _Check: storybook-less demo page renders states._
+- [x] **P3-3** API client + auth context (in-memory access token, silent refresh, 401 handling) + TanStack Query setup. _Derives: `02_AppFlow §2–3`._
+- [x] **P3-4** Route middleware for protected/public redirects. _Check: unauth → /login; auth on /login → /app._
+- [x] **P3-5** `/signup`, `/login` screens with RHF+Zod, inline errors. _Derives: `02_AppFlow §4.2–4.3`._
 - [ ] **P3-6** `/onboarding` 3-step wizard (profile, samples, cold-start questionnaire). _Derives: `02_AppFlow §4.4`._
 - [ ] **P3-7** App shell (sidebar/topbar, credits pill, user menu, theme). _Derives: `03_UI_Spec §5.9`._
 - [ ] **P3-8** `/app` feed: filters, job cards, score chip + inline "Score", sort, all empty/loading/error states. _Derives: `02_AppFlow §4.5`._
