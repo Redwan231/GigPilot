@@ -6,6 +6,8 @@ import {
   Cell,
   BarChart,
   Bar,
+  LineChart,
+  Line,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -114,6 +116,45 @@ export default function DashboardPage() {
           sub={credits?.period_end ? `Resets ${credits.period_end}` : undefined}
         />
       </div>
+
+      {/* Proposals sent over time (line) */}
+      {stats.sent_over_time.length > 0 && (
+        <Card>
+          <h2 className="mb-4 text-h3 text-text">Proposals sent over time</h2>
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={stats.sent_over_time}>
+                <CartesianGrid
+                  vertical={false}
+                  stroke="var(--border)"
+                  strokeOpacity={0.4}
+                />
+                <XAxis
+                  dataKey="date"
+                  tick={{ fill: "var(--text-muted)", fontSize: 12 }}
+                  axisLine={{ stroke: "var(--border)" }}
+                  tickLine={false}
+                />
+                <YAxis
+                  allowDecimals={false}
+                  tick={{ fill: "var(--text-muted)", fontSize: 12 }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <Tooltip contentStyle={tooltipStyle} />
+                <Line
+                  type="monotone"
+                  dataKey="count"
+                  name="Proposals"
+                  stroke="var(--accent)"
+                  strokeWidth={2}
+                  dot={{ r: 3, fill: "var(--accent)" }}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+      )}
 
       {stats.outcome_marked === 0 ? (
         <EmptyState

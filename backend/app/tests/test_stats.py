@@ -87,3 +87,18 @@ async def test_win_rate_and_avg_scores(client: AsyncClient) -> None:
     assert body["win_rate"] == round(2 / 3, 4)
     assert body["avg_won_score"] == 85.0  # (90+80)/2
     assert body["avg_lost_score"] == 40.0
+
+
+async def test_sent_over_time_series(client: AsyncClient) -> None:
+    # Reconciliation of 02_AppFlow §4.9: proposals-per-day series.
+    token, _ = await _signup(client, "st3@example.com")
+    j1 = await _job("s1")
+    j2 = await _job("s2")
+    await _proposal(client, token, j1, "pending")
+    await _proposal(client, token, j2, "pending")
+
+    body = (await client.get("/me/stats", headers=_auth(token))).json()
+    series = body["sent_over_time"]
+    assert isinstance(series, list) and len(series) >= 1
+    assert sum(pt["count"] for pt in series) == 2
+    assert all("date" in pt and "count" in pt for pt in series)

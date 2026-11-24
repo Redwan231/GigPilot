@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import func, select
+from sqlalchemy import Date, cast, func, select
 
 from app.db.models.proposal import Proposal
 from app.db.models.score import Score
@@ -44,6 +44,15 @@ async def get_stats(session, user_id: uuid.UUID) -> dict:  # type: ignore[no-unt
     for outcome, value in avg_rows:
         avg[outcome] = round(float(value), 1) if value is not None else None
 
+    # Proposals created per day, ascending (02_AppFlow §4.9 line chart).
+    day = cast(Proposal.created_at, Date).label("day")
+    series_rows = await session.execute(
+        select(day, func.count()).where(Proposal.user_id == user_id).group_by(day).order_by(day)
+    )
+    sent_over_time = [
+        {"date": d.isoformat(), "count": int(n)} for d, n in series_rows if d is not None
+    ]
+
     return {
         "total_proposals": total,
         "by_outcome": counts,
@@ -51,4 +60,5 @@ async def get_stats(session, user_id: uuid.UUID) -> dict:  # type: ignore[no-unt
         "win_rate": win_rate,
         "avg_won_score": avg["won"],
         "avg_lost_score": avg["lost"],
+        "sent_over_time": sent_over_time,
     }

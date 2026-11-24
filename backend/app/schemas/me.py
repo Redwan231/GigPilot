@@ -54,6 +54,8 @@ class StatsResponse(BaseModel):
     win_rate: float
     avg_won_score: float | None
     avg_lost_score: float | None
+    # Proposals created per day, ascending: [{date: "YYYY-MM-DD", count: int}].
+    sent_over_time: list[dict] = []
 
 
 class ProfilePatch(BaseModel):
