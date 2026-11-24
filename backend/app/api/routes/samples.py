@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.ai import embeddings
 from app.api.deps import get_current_user_id, get_tenant_db
 from app.db.models.sample import SampleChunk, WritingSample
+from app.guardrails.pii import redact_pii
 from app.schemas.samples import MAX_SAMPLES, SampleCreate, SamplePublic
 
 router = APIRouter(prefix="/me/samples", tags=["samples"])
@@ -57,8 +58,10 @@ async def add_sample(
     db.add(sample)
     await db.flush()  # populate sample.id
 
-    # Voice-RAG: chunk + embed now so retrieval has vectors immediately (P2-3).
-    chunks = embeddings.chunk_text(sample.content)
+    # Voice-RAG: redact PII, then chunk + embed so retrieval has vectors
+    # immediately (P2-3). The raw sample text is kept; only the embedded chunks
+    # are redacted so client/user PII never reaches the embedding provider (P2-7b).
+    chunks = embeddings.chunk_text(redact_pii(sample.content))
     if chunks:
         vectors = await embeddings.embed_texts(chunks)
         for idx, (chunk, vector) in enumerate(zip(chunks, vectors, strict=True)):
