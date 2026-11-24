@@ -60,6 +60,10 @@ class Settings(BaseSettings):
     free_scores_per_day: int = 100
     pro_scores_per_day: int = 1000
 
+    # Per-IP anti-brute-force limit on auth login/signup (04_TRD §7.5), as a
+    # slowapi rate string. Disabled in tests to keep them deterministic.
+    auth_rate_limit: str = "10/minute"
+
     @field_validator("database_url")
     @classmethod
     def _force_asyncpg_driver(cls, v: str) -> str:

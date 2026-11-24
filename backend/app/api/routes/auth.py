@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_current_user_id
 from app.config import settings
 from app.core import security
+from app.core.rate_limit import limiter
 from app.db.models.user import RefreshToken, Subscription, User
 from app.db.session import system_session
 from app.schemas.auth import (
@@ -76,7 +77,8 @@ def _token_response(user: User, access: str) -> TokenResponse:
 
 
 @router.post("/signup", status_code=status.HTTP_201_CREATED, response_model=TokenResponse)
-async def signup(payload: SignupRequest, response: Response) -> TokenResponse:
+@limiter.limit(lambda: settings.auth_rate_limit)
+async def signup(request: Request, payload: SignupRequest, response: Response) -> TokenResponse:
     async with system_session() as session:
         existing = await session.scalar(select(User.id).where(User.email == payload.email))
         if existing is not None:
@@ -112,7 +114,8 @@ async def signup(payload: SignupRequest, response: Response) -> TokenResponse:
 
 
 @router.post("/login", response_model=TokenResponse)
-async def login(payload: LoginRequest, response: Response) -> TokenResponse:
+@limiter.limit(lambda: settings.auth_rate_limit)
+async def login(request: Request, payload: LoginRequest, response: Response) -> TokenResponse:
     async with system_session() as session:
         user = await session.scalar(select(User).where(User.email == payload.email))
         # Generic error — no user enumeration (04_TRD §7.2).

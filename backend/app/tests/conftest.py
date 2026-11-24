@@ -12,6 +12,9 @@ os.environ["DATABASE_URL"] = "postgresql+asyncpg://gigpilot:password@localhost:5
 os.environ["SECRET_KEY"] = "test-secret-key-not-for-prod"
 os.environ["ENVIRONMENT"] = "test"
 os.environ["AUTH_AUTO_VERIFY_EMAIL"] = "true"
+# Keep the per-IP auth brute-force limit from tripping during the suite (all tests
+# share one ASGI client IP); the P4-6 test lowers it deliberately via monkeypatch.
+os.environ["AUTH_RATE_LIMIT"] = "100000/minute"
 
 import pytest  # noqa: E402
 import pytest_asyncio  # noqa: E402
