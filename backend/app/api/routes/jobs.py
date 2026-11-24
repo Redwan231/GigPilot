@@ -13,12 +13,14 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.ai.llm import LLMError
 from app.api.deps import get_current_user_id, get_tenant_db
 from app.core.redis import get_redis
 from app.db.models.job import Job
 from app.db.models.proposal import Proposal
 from app.db.models.score import Score
 from app.db.models.user import Profile, Subscription
+from app.schemas.drafting import DraftResponse
 from app.schemas.jobs import (
     JobDetail,
     JobList,
@@ -28,6 +30,7 @@ from app.schemas.jobs import (
     ScoreSummary,
 )
 from app.schemas.scoring import ReasoningResponse, ScoreResponse
+from app.services.drafting import DraftFailed, generate_draft_for_job
 from app.services.scoring import (
     ProfileRequired,
     ScoringCapExceeded,
@@ -226,3 +229,25 @@ async def score_why(
         )
     reasoning, cached = await generate_reasoning(db, user_id=user_id, job=job, score=score)
     return ReasoningResponse(reasoning=reasoning, cached=cached)
+
+
+@router.post("/{job_id}/draft", response_model=DraftResponse)
+async def draft_proposal(
+    job_id: uuid.UUID,
+    user_id: uuid.UUID = Depends(get_current_user_id),
+    db: AsyncSession = Depends(get_tenant_db),
+) -> DraftResponse:
+    job = await db.get(Job, job_id)
+    if job is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job not found.")
+    profile = await db.get(Profile, user_id)
+    try:
+        draft, voice_matched = await generate_draft_for_job(
+            db, user_id=user_id, job=job, profile=profile
+        )
+    except (LLMError, DraftFailed):
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Draft failed — your credit was not charged. Retry.",
+        ) from None
+    return DraftResponse(draft=draft, voice_matched=voice_matched)
