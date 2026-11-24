@@ -13,6 +13,7 @@ os.environ["SECRET_KEY"] = "test-secret-key-not-for-prod"
 os.environ["ENVIRONMENT"] = "test"
 os.environ["AUTH_AUTO_VERIFY_EMAIL"] = "true"
 
+import pytest  # noqa: E402
 import pytest_asyncio  # noqa: E402
 from httpx import ASGITransport, AsyncClient  # noqa: E402
 from sqlalchemy import text  # noqa: E402
@@ -51,3 +52,16 @@ async def client(clean_db: None) -> AsyncClient:
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://testserver") as c:
         yield c
+
+
+@pytest.fixture(autouse=True)
+def stub_embeddings(monkeypatch):
+    """Keep the test suite offline: replace the live Gemini call with a
+    deterministic 768-d vector per input. Tests that need real chunk/vector
+    behavior still exercise chunk_text (not stubbed) and the storage path."""
+    from app.config import settings
+
+    async def _fake_embed(texts: list[str]) -> list[list[float]]:
+        return [[0.1] * settings.embedding_dim for _ in texts]
+
+    monkeypatch.setattr("app.ai.embeddings.embed_texts", _fake_embed)

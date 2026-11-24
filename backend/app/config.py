@@ -36,6 +36,11 @@ class Settings(BaseSettings):
     refresh_token_ttl_days: int = 7
     auth_auto_verify_email: bool = True
 
+    # --- AI (04_TRD §8) ---
+    gemini_api_key: str = "change-me"
+    embedding_model: str = "gemini-embedding-001"
+    embedding_dim: int = 768
+
     # --- Limits (04_TRD §8) ---
     free_drafts_per_month: int = 30
     pro_drafts_per_month: int = 500

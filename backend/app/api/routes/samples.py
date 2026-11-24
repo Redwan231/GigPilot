@@ -5,8 +5,9 @@
 - DELETE /me/samples/{id}   → delete a sample (its chunks cascade at the DB).
 
 All queries run on the tenant (RLS) session; user_id always comes from the
-validated JWT, never the request body. Embedding on create and chunk cleanup
-are wired in P2-3 (DB-level ON DELETE CASCADE already removes chunks).
+validated JWT, never the request body. On create the content is chunked and
+embedded (P2-3); on delete, sample_chunks are removed by DB-level ON DELETE
+CASCADE.
 """
 
 import uuid
@@ -15,8 +16,9 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.ai import embeddings
 from app.api.deps import get_current_user_id, get_tenant_db
-from app.db.models.sample import WritingSample
+from app.db.models.sample import SampleChunk, WritingSample
 from app.schemas.samples import MAX_SAMPLES, SampleCreate, SamplePublic
 
 router = APIRouter(prefix="/me/samples", tags=["samples"])
@@ -53,7 +55,24 @@ async def add_sample(
         content=payload.content,
     )
     db.add(sample)
-    await db.flush()
+    await db.flush()  # populate sample.id
+
+    # Voice-RAG: chunk + embed now so retrieval has vectors immediately (P2-3).
+    chunks = embeddings.chunk_text(sample.content)
+    if chunks:
+        vectors = await embeddings.embed_texts(chunks)
+        for idx, (chunk, vector) in enumerate(zip(chunks, vectors, strict=True)):
+            db.add(
+                SampleChunk(
+                    sample_id=sample.id,
+                    user_id=user_id,
+                    chunk_index=idx,
+                    content=chunk,
+                    embedding=vector,
+                )
+            )
+        await db.flush()
+
     await db.refresh(sample)
     return sample
 
