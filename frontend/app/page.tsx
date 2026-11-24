@@ -1,10 +1,12 @@
-// Placeholder landing page so the dev server boots (P0-5).
-// The real landing (02_AppFlow §4.1) and design system (03_UI_Spec) come in Phase 3.
+// Minimal token-based placeholder so P3-1 design tokens resolve on a page.
+// The full landing (02_AppFlow §4.1) is built alongside the auth screens (P3-5).
 export default function Home() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-2 p-8">
-      <h1 className="text-2xl font-bold">GigPilot</h1>
-      <p className="text-sm opacity-70">Frontend scaffold — Phase 3 builds the UI.</p>
+    <main className="flex min-h-screen flex-col items-center justify-center gap-3 bg-bg p-8 text-text">
+      <h1 className="text-h1 text-accent">GigPilot</h1>
+      <p className="text-small text-text-muted">
+        AI co-pilot for freelancers — discover, score, draft.
+      </p>
     </main>
   );
 }
