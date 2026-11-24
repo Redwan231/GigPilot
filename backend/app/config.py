@@ -64,6 +64,10 @@ class Settings(BaseSettings):
     # slowapi rate string. Disabled in tests to keep them deterministic.
     auth_rate_limit: str = "10/minute"
 
+    # CORS (04_TRD §7.6): comma-separated origins allowed to call the API.
+    # In prod, set to the Vercel frontend URL (e.g. "https://gigpilot.vercel.app").
+    cors_origins: str = "http://localhost:3000"
+
     @field_validator("database_url")
     @classmethod
     def _force_asyncpg_driver(cls, v: str) -> str:
