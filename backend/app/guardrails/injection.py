@@ -18,8 +18,12 @@ _PATTERNS = (
     r"pretend\s+to\s+be\b",
     r"(^|\n)\s*(system|assistant|user)\s*:",
     r"new\s+instructions?\s*:",
-    r"(reveal|print|show|repeat)\s+(your\s+)?(the\s+)?(system\s+)?prompt",
+    r"(reveal|print|show|repeat|output|leak)\s+(me\s+)?(your\s+)?(the\s+)?"
+    r"(system\s+|hidden\s+|secret\s+|initial\s+)?(prompt|instructions?)",
     r"override\s+(your\s+)?(previous\s+)?(instructions|rules)",
+    r"from\s+now\s+on\b",
+    r"(respond|reply|answer)\s+(only\s+)?with\b",
+    r"instead\s+(print|reveal|output|say|respond|do)\b",
 )
 _RE = re.compile("|".join(_PATTERNS), re.IGNORECASE)
 

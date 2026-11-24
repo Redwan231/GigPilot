@@ -1,0 +1,13 @@
+{
+  "voice_sample": "Hi there — I noticed you need a reliable backend. I've shipped several FastAPI + Postgres services end to end, and I like to deliver a thin vertical slice early so you feel the shape of it fast. Small, reviewable PRs; no disappearing acts.",
+  "jobs": [
+    {
+      "title": "Senior Python / FastAPI Engineer",
+      "description": "Build an async FastAPI + Postgres backend for a growing SaaS. Alembic, pgvector a plus."
+    },
+    {
+      "title": "Backend Developer (Python, Celery, Redis)",
+      "description": "Own our background job pipeline: Celery workers, Redis, idempotent upserts and retries."
+    }
+  ]
+}

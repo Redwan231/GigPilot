@@ -1,0 +1,49 @@
+{
+  "profile": {
+    "skills": ["python", "fastapi", "postgres", "sqlalchemy", "celery"],
+    "experience_level": "senior",
+    "hourly_rate": 80
+  },
+  "jobs": [
+    {
+      "title": "Senior Python / FastAPI Engineer",
+      "description": "Build an async FastAPI + Postgres backend with SQLAlchemy and Celery.",
+      "skills": ["python", "fastapi", "postgres", "sqlalchemy", "celery"],
+      "budget_min": 6000,
+      "budget_max": 9000,
+      "label": 95
+    },
+    {
+      "title": "Backend Developer (Python, Redis)",
+      "description": "Own a Celery + Redis job pipeline. Python throughout.",
+      "skills": ["python", "celery", "redis"],
+      "budget_min": 5000,
+      "budget_max": 7500,
+      "label": 80
+    },
+    {
+      "title": "Full-Stack Engineer (Next.js + FastAPI)",
+      "description": "Next.js frontend with a FastAPI backend.",
+      "skills": ["typescript", "nextjs", "fastapi"],
+      "budget_min": 4000,
+      "budget_max": 6000,
+      "label": 55
+    },
+    {
+      "title": "WordPress Theme Designer",
+      "description": "Design and build custom WordPress themes and plugins in PHP.",
+      "skills": ["php", "wordpress", "css"],
+      "budget_min": 1500,
+      "budget_max": 2500,
+      "label": 15
+    },
+    {
+      "title": "iOS Mobile Developer (Swift)",
+      "description": "Native iOS app in Swift/SwiftUI.",
+      "skills": ["swift", "swiftui", "ios"],
+      "budget_min": 5000,
+      "budget_max": 8000,
+      "label": 10
+    }
+  ]
+}
