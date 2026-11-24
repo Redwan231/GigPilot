@@ -83,6 +83,35 @@ async def test_draft_ai_failure_502(client: AsyncClient, monkeypatch) -> None:
     assert "not charged" in r.json()["detail"]
 
 
+async def test_p4_3_cold_start_after_deleting_all_samples(
+    client: AsyncClient, monkeypatch
+) -> None:
+    """P4-3 gate: a user with samples drafts in-voice; after deleting every
+    sample, drafting falls back to cold-start (voice_matched=false) and still
+    returns a non-empty draft (PRD §6, 02_AppFlow §6). The false flag is the
+    contract the FE uses to show the cold-start banner."""
+    token, _ = await _signup(client, "d-fallback@example.com")
+    _canned_draft(monkeypatch)
+    created = await client.post(
+        "/me/samples", headers=_auth(token), json={"content": "My distinct writing voice."}
+    )
+    sample_id = created.json()["id"]
+    job_id = await _insert_job()
+
+    voiced = await client.post(f"/jobs/{job_id}/draft", headers=_auth(token))
+    assert voiced.status_code == 200, voiced.text
+    assert voiced.json()["voice_matched"] is True
+
+    # Remove all samples -> next draft is cold-start, not voice-matched.
+    assert (
+        await client.delete(f"/me/samples/{sample_id}", headers=_auth(token))
+    ).status_code == 204
+    cold = await client.post(f"/jobs/{job_id}/draft", headers=_auth(token))
+    assert cold.status_code == 200, cold.text
+    assert cold.json()["voice_matched"] is False
+    assert cold.json()["draft"].strip()  # template draft still produced
+
+
 async def test_draft_unknown_job_404(client: AsyncClient) -> None:
     token, _ = await _signup(client, "d-404@example.com")
     r = await client.post(
