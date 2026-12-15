@@ -185,8 +185,7 @@ gigpilot/
 │       │   ├── beat.py        # schedules
 │       │   └── tasks.py       # aggregate_jobs, run_pipeline, etc.
 │       └── tests/
-├── Procfile                   # honcho: web + worker + beat (single-container deploy)
-└── (backend/) supervisord.conf # alt process manager for the HF Space container
+├── Procfile                   # honcho: web + worker + beat (single-container deploy on Render)
 └── frontend/
     ├── package.json
     ├── tailwind.config.ts     # extends tokens from 03_UI_Spec.md
@@ -350,7 +349,7 @@ FREE_SCORES_PER_DAY=100
 PRO_SCORES_PER_DAY=1000
 ```
 
-**Deploy note:** on Hugging Face Spaces, `DATABASE_URL` points at Supabase, `REDIS_URL` at Upstash (use their `rediss://` TLS URL). Set all secrets as Space "Secrets", never in the repo.
+**Deploy note:** on Render, `DATABASE_URL` points at Supabase, `REDIS_URL` at Upstash (use their `rediss://` TLS URL). Set all secrets as Render "Environment Variables", never in the repo. `render.yaml` (repo root) is the Render Blueprint.
 
 ---
 
@@ -361,18 +360,18 @@ Constraints: zero credit card, free, and **always reachable** so judges can open
 | Layer | Host | Card? | Notes |
 |---|---|---|---|
 | Frontend (Next.js) | **Vercel** free | no | `NEXT_PUBLIC_API_BASE_URL` → backend URL |
-| Backend: FastAPI + Celery worker + beat **in one container** | **Hugging Face Spaces (Docker)** free | no | one process manager (honcho/supervisord) runs all three (`Procfile`/`supervisord.conf`) |
+| Backend: FastAPI + Celery worker + beat **in one container** | **Render** free web service (Docker) | no | honcho runs all three via `Procfile`; `render.yaml` Blueprint at repo root |
 | Redis (Celery broker + cache) | **Upstash** free | no | serverless; use `rediss://` TLS URL. If Celery misbehaves on Upstash, swap broker to **CloudAMQP** free RabbitMQ (also no card) |
 | Postgres + pgvector | **Supabase** free | no | enable extension: `create extension vector;` |
-| Keep-alive | **cron-job.org** free | no | hit `/health` every 5 min so the Space + Supabase never idle-sleep |
+| Keep-alive | **cron-job.org** free | no | hit `/health` every 5 min so Render + Supabase never idle-sleep |
 
-**Single-container backend:** HF Spaces runs one Docker image. The container's start command runs a process manager that launches `uvicorn` (binds the Space port), `celery worker`, and `celery beat` together. Redis and Postgres are external (Upstash/Supabase), so no data lives in the ephemeral Space.
+**Single-container backend:** Render runs one Docker image (512 MB free tier). The container's start command (`start.sh`) runs Alembic migrations then honcho, which launches `uvicorn` (1 worker, binds `$PORT` injected by Render), `celery worker` (concurrency 1), and `celery beat` together. Redis and Postgres are external (Upstash/Supabase), so no data lives in the ephemeral container.
 
 **Local dev is unchanged:** `docker-compose.yml` still runs `pgvector/pgvector:pg16` + Redis + backend + worker locally. The hosted stack only swaps the DB/Redis URLs.
 
 - **Migrations:** run Alembic on container start before the app boots.
 - **Health:** `/health` (liveness) + `/health/ready` (DB+Redis check); the keep-alive cron targets `/health`.
-- **Caveats (honest):** HF free CPU (2 vCPU/16GB) suits demo load, not heavy traffic; Supabase free pauses after ~7 days idle and HF after ~48h — the keep-alive cron prevents both. Verify each provider's current free limits before the event.
+- **Caveats (honest):** Render free tier spins down after 15 min idle — the keep-alive cron prevents this; Supabase free pauses after ~7 days idle — the cron prevents that too. Verify each provider's current free limits before the event.
 
 ---
 

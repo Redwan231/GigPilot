@@ -1,7 +1,7 @@
-# GigPilot backend — single-container deploy for Hugging Face Spaces (Docker).
+# GigPilot backend — single-container deploy for Render free web service.
 # Runs uvicorn + celery worker + celery beat via honcho (Procfile).
 # Alembic auto-migrates on container start (see start.sh).
-# 04_TRD §9: free, no card, always-on.
+# 04_TRD §9: free, no card, always-on. Slim for Render's 512 MB limit.
 
 FROM python:3.12-slim
 
@@ -21,11 +21,9 @@ RUN pip install --no-cache-dir -r requirements.lock
 
 COPY . .
 
-# HF Spaces exposes port 7860 by default
-ENV PORT=7860
+# Render injects $PORT at runtime (typically 10000)
+ENV PORT=10000
 
 RUN chmod +x start.sh
-
-EXPOSE 7860
 
 CMD ["./start.sh"]

@@ -97,9 +97,9 @@ Legend: `[ ]` todo · `[x]` done · each task notes the doc it derives from and 
 
 ## Phase 5 — Deploy (demo): no-card, free, always-on (`04_TRD §9`)
 - [ ] **P5-1** Provision free managed services (no card): **Supabase** Postgres (`create extension vector;`), **Upstash** Redis. Put URLs in secrets. _Check: backend connects to both._
-- [x] **P5-2** Backend `Dockerfile` + process manager (`Procfile`/honcho or `supervisord.conf`) running `uvicorn` + `celery worker` + `celery beat`; deploy to **Hugging Face Spaces (Docker)**; Alembic auto-migrates on start. _Check: all three processes run in the Space; `/health/ready` green._
-- [x] **P5-3** Frontend on **Vercel**, env → HF Space URL, CORS allow-list set to the Vercel origin. _Derives: `04_TRD §7.6`._
-- [ ] **P5-4** Keep-alive: **cron-job.org** hits `/health` every 5 min so Space + Supabase never idle-sleep. _Check: app reachable after >1h idle._
+- [x] **P5-2** Backend `Dockerfile` + process manager (`Procfile`/honcho) running `uvicorn` (1 worker) + `celery worker` (concurrency 1) + `celery beat`; deploy to **Render free web service (Docker)**; `render.yaml` Blueprint; Alembic auto-migrates on start. _Check: all three processes run; `/health/ready` green._
+- [x] **P5-3** Frontend on **Vercel**, env → Render backend URL, CORS allow-list set to the Vercel origin. _Derives: `04_TRD §7.6`._
+- [ ] **P5-4** Keep-alive: **cron-job.org** hits `/health` every 5 min so Render + Supabase never idle-sleep. _Check: app reachable after >1h idle._
 - [ ] **P5-5** Smoke the live core loop end to end; confirm always-on. _Check: judges can open it cold at any time._
 
 ---
@@ -169,5 +169,5 @@ Legend: `[ ]` todo · `[x]` done · each task notes the doc it derives from and 
 2026-11-24 | P4-11 | e66e75e | Seed script app/scripts/seed_demo.py: upsert demo Pro user (verified, profile_complete, Pro quota) + 2 embedded samples (best-effort) + real aggregation with demo-job fallback so feed is never empty; idempotent. test_seed_demo 2 pass (DB building blocks, offline embed stub)
 2026-11-24 | P4-12 | b85e9dc | Evals harness app/evals/run_evals.py: (1) draft LLM-judge (live-only), (2) scoring accuracy MAE+Spearman (offline skill-overlap proxy / live GLM), (3) injection-resistance gate (offline, hard pass/fail). report.md+report.json committed. Running it FOUND+FIXED 2 guardrail gaps (print-your-instructions, trailing 'respond only with') -> broadened injection patterns. Gate 5/5. test_evals 2 pass
 2026-11-24 | P4-13 | 6ee5a52 | MCP client smoke: bad token->MCPAuthError; search_jobs->score_job(4 dims)->draft_proposal via dispatch under tenant scope; draft consumes exactly 1 credit (drafts_used=1). 1 test. FULL BACKEND SUITE 150 passed / 1 skipped
-2026-11-25 | P5-2 | 57c31f3 | Dockerfile (python:3.12-slim, gcc+libpq-dev, requirements.lock, port 7860) + Procfile (honcho: uvicorn 2 workers + celery worker concurrency=2 + celery beat) + start.sh (alembic upgrade head -> exec honcho start) + .dockerignore + HF_README.md (sdk:docker, app_port:7860). Docker build passes
-2026-11-25 | P5-3 | 47efb8c | CORSMiddleware on FastAPI app (CORS_ORIGINS env, comma-split, credentials=True for refresh cookie); config.py + .env.example updated; frontend/vercel.json (framework:nextjs). next.config.mjs BACKEND_ORIGIN rewrite already proxies /api/* to HF Space URL
+2026-11-25 | P5-2 | 57c31f3 | Dockerfile (python:3.12-slim, $PORT, 1 worker) + Procfile (honcho: uvicorn 1w + celery worker concurrency=1 + beat) + start.sh + .dockerignore. Docker build passes. Updated 2026-12-15: retarget HF Spaces -> Render free Docker; slim to 512MB (1 worker, concurrency 1); removed HF_README.md; added render.yaml Blueprint
+2026-11-25 | P5-3 | 47efb8c | CORSMiddleware on FastAPI app (CORS_ORIGINS env, comma-split, credentials=True for refresh cookie); config.py + .env.example updated; frontend/vercel.json (framework:nextjs). next.config.mjs BACKEND_ORIGIN rewrite proxies /api/* to Render backend URL
