@@ -62,6 +62,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         });
         if (res.ok) {
           applyToken((await res.json()) as TokenResponse);
+        } else {
+          // Server already sends Set-Cookie to delete the stale cookie,
+          // but also call logout to clear any remaining client state.
+          await fetch(`${API_BASE}/auth/logout`, {
+            method: "POST",
+            credentials: "include",
+          }).catch(() => {});
         }
       } catch {
         // treat as logged-out

@@ -7,6 +7,7 @@ import datetime
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -135,9 +136,12 @@ async def login(request: Request, payload: LoginRequest, response: Response) -> 
 async def refresh(request: Request, response: Response) -> TokenResponse:
     raw = request.cookies.get(REFRESH_COOKIE)
     if not raw:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing refresh token."
+        err_resp = JSONResponse(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            content={"detail": "Missing refresh token."},
         )
+        err_resp.delete_cookie(REFRESH_COOKIE, path="/")
+        return err_resp
 
     token_hash = security.hash_refresh_token(raw)
     # Resolve the outcome inside one committed transaction, then act on it. We must
@@ -177,10 +181,12 @@ async def refresh(request: Request, response: Response) -> TokenResponse:
             issued = await _rotate(session, row, now, revoke_presented=True)
 
     if error is not None or issued is None:
-        raise HTTPException(
+        err_resp = JSONResponse(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=error or "Invalid refresh token.",
+            content={"detail": error or "Invalid refresh token."},
         )
+        err_resp.delete_cookie(REFRESH_COOKIE, path="/")
+        return err_resp
 
     user, new_raw = issued
     access = security.create_access_token(user.id)

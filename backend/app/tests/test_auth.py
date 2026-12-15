@@ -243,3 +243,36 @@ async def test_logout_is_final(client: AsyncClient) -> None:
     async with c2 as c:
         c.cookies.set("refresh_token", r1)
         assert (await c.post("/auth/refresh")).status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_failed_refresh_deletes_cookie(client: AsyncClient) -> None:
+    """A failed refresh must return 401 AND Set-Cookie that deletes refresh_token,
+    so the browser/middleware stops seeing the stale cookie (no redirect loop)."""
+    await _signup(client)
+    r1 = client.cookies.get("refresh_token")
+
+    # Rotate so r1 is revoked.
+    await client.post("/auth/refresh")
+
+    # Age the revocation beyond the grace window -> reuse attack path.
+    async with engine.begin() as conn:
+        await conn.execute(
+            text(
+                "UPDATE refresh_tokens SET revoked_at = now() - interval '30 seconds' "
+                "WHERE token_hash = :h"
+            ),
+            {"h": security.hash_refresh_token(r1)},
+        )
+
+    # Present the stale token; expect 401 + cookie deletion header.
+    c2 = AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver")
+    async with c2 as c:
+        c.cookies.set("refresh_token", r1)
+        resp = await c.post("/auth/refresh")
+        assert resp.status_code == 401
+        # The Set-Cookie header must expire/delete the refresh_token cookie.
+        set_cookie = resp.headers.get("set-cookie", "")
+        assert "refresh_token" in set_cookie
+        # Deletion uses max-age=0 or an expires in the past.
+        assert 'max-age=0' in set_cookie.lower() or "01 jan 1970" in set_cookie.lower()
