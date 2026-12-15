@@ -23,7 +23,7 @@ dependencies = [
     "pydantic-settings~=2.6.1",  # 04_TRD §1 said 2.5.x; bumped: mcp 1.2.x requires >=2.6.1
     "asyncpg~=0.30.0",  # 04_TRD §1 said 0.29.x; bumped: 0.29 has no cp313 wheel (local venv is 3.13)
     "celery~=5.4.0",
-    "redis~=5.0.0",
+    "redis>=6.1,<7",  # kombu 5.7 (via celery 5.4) requires redis>=6.1
     "langgraph~=0.2.0",
     "openai~=1.40.0",
     "google-genai~=1.0",

@@ -23,7 +23,7 @@
 | DB driver | asyncpg | 0.30.x ² |
 | Task queue | Celery | 5.4.x |
 | Beat scheduler | celery[beat] | 5.4.x |
-| Broker/cache | Redis | 7.4 (server) / redis-py 5.0.x |
+| Broker/cache | Redis | 7.4 (server) / redis-py 6.x ⁶ |
 | Agent orchestration | LangGraph | 0.2.x |
 | LLM client | openai (OpenAI-compatible, points at Open Inference) | 1.40.x |
 | Embeddings client | google-genai (Gemini `gemini-embedding-001`) | 1.x |
@@ -57,6 +57,7 @@
 > bcrypt is a transitive dep of passlib[bcrypt], not a new library.
 > All four stay within the same major and change no architectural choice; they are the minimal moves
 > that make the locked `mcp 1.2.x` + `google-genai 1.x` set installable on this runtime.
+> ⁶ redis-py 5.0→**6.x** (resolved 6.4.0): `kombu 5.7` (via `celery 5.4`) requires `redis>=6.1`.
 
 ### Frontend
 | Concern | Choice | Version (minor) |
