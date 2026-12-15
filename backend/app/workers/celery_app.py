@@ -5,11 +5,15 @@ aggregation pipeline is a scheduled beat job that populates the global `jobs`
 table upstream of the agent graph (it is infrastructure, not a graph node).
 """
 
+import logging
 import ssl
 
 from celery import Celery
+from celery.signals import worker_ready
 
 from app.config import settings
+
+log = logging.getLogger(__name__)
 
 _broker_url = settings.redis_url
 
@@ -54,3 +58,33 @@ celery_app.conf.update(
         },
     },
 )
+
+_STARTUP_LOCK_KEY = "gigpilot:aggregate_startup_lock"
+_STARTUP_LOCK_TTL = 600  # 10 minutes — prevents duplicate runs on rapid restarts
+
+
+@worker_ready.connect
+def _enqueue_aggregation_on_startup(**_kwargs):
+    """Fire aggregate_jobs once when the worker boots so the feed isn't empty.
+
+    A Redis SET NX lock (10 min expiry) guards against rapid container
+    restarts piling up duplicate runs. The 30-min beat schedule continues
+    independently.
+    """
+    try:
+        from redis import Redis
+
+        kw = {}
+        if _broker_url.startswith("rediss://"):
+            kw["ssl_cert_reqs"] = ssl.CERT_REQUIRED
+        r = Redis.from_url(settings.redis_url, **kw)
+        acquired = r.set(_STARTUP_LOCK_KEY, "1", nx=True, ex=_STARTUP_LOCK_TTL)
+        r.close()
+        if not acquired:
+            log.info("Startup aggregation skipped — lock held (recent restart)")
+            return
+    except Exception:  # noqa: BLE001
+        pass  # Redis down → run anyway (fail-open)
+
+    celery_app.send_task("app.workers.tasks.aggregate_jobs")
+    log.info("Startup aggregation enqueued")
