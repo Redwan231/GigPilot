@@ -48,7 +48,7 @@ Mako==1.4.3
 MarkupSafe==3.0.4
 mcp==1.2.1
 mypy_extensions==1.2.0
-openai==1.40.8
+openai==1.109.1
 orjson==3.13.0
 ormsgpack==1.13.1
 packaging==25.0

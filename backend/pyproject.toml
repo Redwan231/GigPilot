@@ -25,7 +25,7 @@ dependencies = [
     "celery~=5.4.0",
     "redis>=6.1,<7",  # kombu 5.7 (via celery 5.4) requires redis>=6.1
     "langgraph~=0.2.0",
-    "openai~=1.40.0",
+    "openai>=1.55.3,<2",  # >=1.55.3 needed for httpx 0.28 compat (proxies kwarg removed)
     "google-genai~=1.0",
     "mcp~=1.2.0",
     "honcho~=2.0.0",
