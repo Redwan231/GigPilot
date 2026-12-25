@@ -361,7 +361,7 @@ export default function JobDetailPage() {
       {/* Description */}
       <Card>
         <h2 className="mb-2 text-h3 text-text">Job description</h2>
-        <p className="whitespace-pre-wrap text-small text-text-muted">
+        <p className="whitespace-pre-line leading-relaxed text-small text-text-muted">
           {job.description}
         </p>
       </Card>

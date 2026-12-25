@@ -17,7 +17,7 @@ export function AuthShell({
       <div className="w-full max-w-[400px]">
         <Link
           href="/"
-          className="mb-8 block text-center text-h2 font-bold text-accent"
+          className="mb-8 block text-center text-h2 font-bold text-brand-orange"
         >
           GigPilot
         </Link>

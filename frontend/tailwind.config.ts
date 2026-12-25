@@ -39,6 +39,7 @@ const config: Config = {
         "brand-600": "var(--brand-600)",
         "brand-500": "var(--brand-500)",
         "brand-400": "var(--brand-400)",
+        "brand-orange": "var(--brand-orange)",
         "ink-400": "var(--ink-400)",
       },
       fontFamily: {

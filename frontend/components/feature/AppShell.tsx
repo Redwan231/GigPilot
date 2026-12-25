@@ -147,7 +147,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Menu className="h-5 w-5" aria-hidden />
             )}
           </button>
-          <Link href="/app" className="text-h3 font-bold text-accent">
+          <Link href="/app" className="text-h3 font-bold text-brand-orange">
             GigPilot
           </Link>
         </div>

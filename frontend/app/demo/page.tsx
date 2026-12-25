@@ -52,7 +52,7 @@ export default function DemoPage() {
   return (
     <ToastProvider>
       <main className="mx-auto flex max-w-content flex-col gap-10 p-6">
-        <h1 className="text-h1 text-text">GigPilot UI — component states</h1>
+        <h1 className="text-h1 text-text"><span className="text-brand-orange">GigPilot</span> UI — component states</h1>
 
         <Section title="Buttons">
           <Button>Primary</Button>

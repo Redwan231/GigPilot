@@ -15,6 +15,7 @@
   --brand-500: #10b981;
   --brand-400: #4ade80;
   --brand-050: #ecfdf5;
+  --brand-orange: #f97316;
   --ink-900: #0f172a;
   --ink-800: #1e293b;
   --ink-700: #334155;
@@ -61,12 +62,12 @@
 
 .dark {
   /* 2.2 Semantic tokens — DARK */
-  --bg: var(--ink-900);
-  --surface: var(--ink-800);
-  --surface-2: var(--ink-900);
-  --border: var(--ink-700);
-  --text: #e8ecf1;
-  --text-muted: var(--ink-400);
+  --bg: #000000;
+  --surface: #0a0a0a;
+  --surface-2: #000000;
+  --border: #262626;
+  --text: #ffffff;
+  --text-muted: #d4d4d4;
   --accent: var(--brand-400);
   --accent-contrast: var(--ink-900);
   --accent-tint: rgba(74, 222, 128, 0.12);

@@ -10,6 +10,7 @@ isolated by `fetch_normalized`.
 from __future__ import annotations
 
 import datetime
+import html
 import re
 from abc import ABC, abstractmethod
 from decimal import Decimal, InvalidOperation
@@ -24,7 +25,14 @@ REQUEST_TIMEOUT = 20.0
 RawJob = dict[str, object]
 
 _WS_RE = re.compile(r"\s+")
+_INLINE_WS_RE = re.compile(r"[^\S\n]+")
 _TAG_RE = re.compile(r"<[^>]+>")
+_BLOCK_END_RE = re.compile(r"</(?:p|div|h[1-6]|tr|li)>", re.IGNORECASE)
+_BR_RE = re.compile(r"<br\s*/?>", re.IGNORECASE)
+_LI_OPEN_RE = re.compile(r"<li[^>]*>", re.IGNORECASE)
+_HEADING_OPEN_RE = re.compile(r"<h[1-6][^>]*>", re.IGNORECASE)
+_MULTI_NL_RE = re.compile(r"\n{3,}")
+_MOJIBAKE_RE = re.compile(r"[\xc2-\xef][\x80-\xbf]")
 
 
 class NormalizedJob(BaseModel):
@@ -51,7 +59,24 @@ class NormalizedJob(BaseModel):
 def strip_html(value: str | None) -> str:
     if not value:
         return ""
-    return _WS_RE.sub(" ", _TAG_RE.sub(" ", value)).strip()
+    text = value
+    if _MOJIBAKE_RE.search(text):
+        try:
+            text = text.encode("latin-1").decode("utf-8")
+        except (UnicodeDecodeError, UnicodeEncodeError):
+            pass
+    text = html.unescape(text)
+    text = _HEADING_OPEN_RE.sub("\n\n", text)
+    text = _LI_OPEN_RE.sub("\n• ", text)
+    text = _BR_RE.sub("\n", text)
+    text = _BLOCK_END_RE.sub("\n", text)
+    text = _TAG_RE.sub("", text)
+    lines = []
+    for line in text.splitlines():
+        lines.append(_INLINE_WS_RE.sub(" ", line).strip())
+    text = "\n".join(lines)
+    text = _MULTI_NL_RE.sub("\n\n", text)
+    return text.strip()
 
 
 def clean(value: str | None) -> str:

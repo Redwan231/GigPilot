@@ -120,6 +120,41 @@ def test_wwr_parse_items() -> None:
     assert [j.title for j in jobs] == ["Frontend Engineer", "Data Analyst"]
 
 
+def test_strip_html_preserves_paragraphs() -> None:
+    from app.adapters.base import strip_html
+
+    html = "<p>First paragraph.</p><p>Second paragraph.</p>"
+    result = strip_html(html)
+    assert "First paragraph.\nSecond paragraph." == result
+
+
+def test_strip_html_converts_list_items() -> None:
+    from app.adapters.base import strip_html
+
+    html = "<ul><li>Alpha</li><li>Beta</li></ul>"
+    result = strip_html(html)
+    assert "• Alpha" in result
+    assert "• Beta" in result
+
+
+def test_strip_html_fixes_mojibake() -> None:
+    from app.adapters.base import strip_html
+
+    # "2–3" encoded as UTF-8 then misread as latin-1 gives "2â\x80\x933"
+    mojibake = "2â\u0080\u00933 years"
+    result = strip_html(mojibake)
+    assert result == "2–3 years"
+
+
+def test_strip_html_headings_and_br() -> None:
+    from app.adapters.base import strip_html
+
+    html = "<h2>Requirements</h2><p>Line one.<br/>Line two.</p>"
+    result = strip_html(html)
+    assert "Requirements" in result
+    assert "Line one.\nLine two." in result
+
+
 def test_normalize_skips_missing_title() -> None:
     # fetch_normalized isolates a bad item; normalize raises on missing title.
     import pytest

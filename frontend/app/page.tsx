@@ -45,7 +45,7 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-bg text-text">
       <header className="mx-auto flex max-w-content items-center justify-between px-4 py-5">
-        <span className="text-h3 font-bold text-accent">GigPilot</span>
+        <span className="text-h3 font-bold text-brand-orange">GigPilot</span>
         <nav className="flex items-center gap-2">
           <Link href="/login">
             <Button variant="ghost" size="sm">
@@ -141,7 +141,7 @@ export default function Home() {
 
       <footer className="border-t border-border">
         <div className="mx-auto max-w-content px-4 py-6 text-center text-small text-text-muted">
-          GigPilot — AI co-pilot for freelancers.
+          <span className="text-brand-orange">GigPilot</span> — AI co-pilot for freelancers.
         </div>
       </footer>
     </div>
